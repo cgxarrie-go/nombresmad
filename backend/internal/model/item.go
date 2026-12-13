@@ -2,11 +2,17 @@ package model
 
 import "errors"
 
+// MaxItemID is the largest value supported by the items.id database column.
+const MaxItemID = 2147483647
+
 // ErrNotFound is returned when a row does not exist.
 var ErrNotFound = errors.New("no encontrado")
 
 // ErrExists is returned when a unique admin username is already taken.
 var ErrExists = errors.New("ese usuario ya existe")
+
+// ErrItemIDExists is returned when an item number is already assigned.
+var ErrItemIDExists = errors.New("ese número ya está asignado a otro nombre")
 
 // InvalidError is a rejected request that did not touch storage.
 type InvalidError struct {

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/url"
 
+	"github.com/lib/pq"
+
 	"nombresmad/backend/internal/model"
 )
 
@@ -82,20 +84,27 @@ func (r *ItemRepo) Get(id int) (model.Item, error) {
 	return it, err
 }
 
+// NextID returns the first number above the current maximum.
+func (r *ItemRepo) NextID() (int, error) {
+	var id int
+	err := r.db.QueryRow(`SELECT COALESCE(MAX(id), 0) + 1 FROM items`).Scan(&id)
+	return id, err
+}
+
 // Create inserts an item and returns it with the new id.
 func (r *ItemRepo) Create(it model.Item) (model.Item, error) {
-	err := r.db.QueryRow(`INSERT INTO items(dateCreated, text, size, thicknesses, woodType, deliveryDate, deliveredTo, "group", price, deliveredWithBox) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, it.DateCreated, it.Text, it.Size, it.Thicknesses, it.WoodType, it.DeliveryDate, it.DeliveredTo, it.Group, it.Price, it.DeliveredWithBox).Scan(&it.ID)
+	_, err := r.db.Exec(`INSERT INTO items(id, dateCreated, text, size, thicknesses, woodType, deliveryDate, deliveredTo, "group", price, deliveredWithBox) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, it.ID, it.DateCreated, it.Text, it.Size, it.Thicknesses, it.WoodType, it.DeliveryDate, it.DeliveredTo, it.Group, it.Price, it.DeliveredWithBox)
 	if err != nil {
-		return model.Item{}, err
+		return model.Item{}, itemIDWriteError(err)
 	}
 	return it, nil
 }
 
 // Update writes editable fields and returns the stored row.
 func (r *ItemRepo) Update(id int, it model.Item) (model.Item, error) {
-	res, err := r.db.Exec(`UPDATE items SET dateCreated=$1, text=$2, size=$3, thicknesses=$4, woodType=$5, deliveryDate=$6, deliveredTo=$7, "group"=$8, price=$9, deliveredWithBox=$10 WHERE id=$11`, it.DateCreated, it.Text, it.Size, it.Thicknesses, it.WoodType, it.DeliveryDate, it.DeliveredTo, it.Group, it.Price, it.DeliveredWithBox, id)
+	res, err := r.db.Exec(`UPDATE items SET id=$1, dateCreated=$2, text=$3, size=$4, thicknesses=$5, woodType=$6, deliveryDate=$7, deliveredTo=$8, "group"=$9, price=$10, deliveredWithBox=$11 WHERE id=$12`, it.ID, it.DateCreated, it.Text, it.Size, it.Thicknesses, it.WoodType, it.DeliveryDate, it.DeliveredTo, it.Group, it.Price, it.DeliveredWithBox, id)
 	if err != nil {
-		return model.Item{}, err
+		return model.Item{}, itemIDWriteError(err)
 	}
 	n, err := res.RowsAffected()
 	if err != nil {
@@ -104,7 +113,15 @@ func (r *ItemRepo) Update(id int, it model.Item) (model.Item, error) {
 	if n == 0 {
 		return model.Item{}, model.ErrNotFound
 	}
-	return r.Get(id)
+	return r.Get(it.ID)
+}
+
+func itemIDWriteError(err error) error {
+	var pqErr *pq.Error
+	if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+		return model.ErrItemIDExists
+	}
+	return err
 }
 
 // Delete removes the row and returns the picture file name it held.

@@ -9,6 +9,7 @@ import (
 type itemStore interface {
 	List(values url.Values) (model.ItemPage, error)
 	Get(id int) (model.Item, error)
+	NextID() (int, error)
 	Create(it model.Item) (model.Item, error)
 	Update(id int, it model.Item) (model.Item, error)
 	Delete(id int) (string, error)
@@ -40,14 +41,32 @@ func (s *Items) Get(id int) (model.Item, error) {
 	return s.items.Get(id)
 }
 
+// NextID returns the next suggested item number.
+func (s *Items) NextID() (int, error) {
+	return s.items.NextID()
+}
+
 // Create inserts an item.
 func (s *Items) Create(it model.Item) (model.Item, error) {
+	if err := validateItemID(it.ID); err != nil {
+		return model.Item{}, err
+	}
 	return s.items.Create(it)
 }
 
 // Update saves editable fields.
 func (s *Items) Update(id int, it model.Item) (model.Item, error) {
+	if err := validateItemID(it.ID); err != nil {
+		return model.Item{}, err
+	}
 	return s.items.Update(id, it)
+}
+
+func validateItemID(id int) error {
+	if id < 1 || id > model.MaxItemID {
+		return model.Invalid("El número debe ser un entero entre 1 y 2147483647")
+	}
+	return nil
 }
 
 // Delete removes an item and its picture file.

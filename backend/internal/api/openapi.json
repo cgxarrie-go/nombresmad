@@ -206,7 +206,7 @@
         "tags": ["items"],
         "summary": "Create an item",
         "security": [{"Bearer": []}],
-        "description": "Inserts an item. The server assigns id.",
+        "description": "Inserts an item using the supplied id. Item numbers must be positive and unique.",
         "consumes": ["application/json"],
         "produces": ["application/json"],
         "parameters": [
@@ -222,6 +222,19 @@
           "401": {"description": "Not logged in", "schema": {"type": "string"}},
           "403": {"description": "Password change required", "schema": {"type": "string"}},
           "400": {"description": "Invalid JSON", "schema": {"type": "string"}},
+          "409": {"description": "Item number already exists", "schema": {"type": "string"}},
+          "500": {"description": "Database error", "schema": {"type": "string"}}
+        }
+      }
+    },
+    "/api/items/next-id": {
+      "get": {
+        "tags": ["items"],
+        "summary": "Suggest the next item number",
+        "description": "Returns one more than the highest item number currently stored.",
+        "produces": ["application/json"],
+        "responses": {
+          "200": {"description": "Suggested item number", "schema": {"type": "object", "properties": {"id": {"type": "integer"}}}},
           "500": {"description": "Database error", "schema": {"type": "string"}}
         }
       }
@@ -243,7 +256,7 @@
         "tags": ["items"],
         "summary": "Update an item",
         "security": [{"Bearer": []}],
-        "description": "Replaces the fields of the item identified by the path id.",
+        "description": "Replaces the fields of the item identified by the path id, including its item number.",
         "consumes": ["application/json"],
         "produces": ["application/json"],
         "parameters": [
@@ -261,6 +274,7 @@
           "403": {"description": "Password change required", "schema": {"type": "string"}},
           "404": {"description": "Not found", "schema": {"type": "string"}},
           "400": {"description": "Missing, invalid id, or invalid JSON", "schema": {"type": "string"}},
+          "409": {"description": "Item number already exists", "schema": {"type": "string"}},
           "500": {"description": "Database error", "schema": {"type": "string"}}
         }
       },
@@ -401,7 +415,9 @@
     },
     "ItemInput": {
       "type": "object",
+      "required": ["id"],
       "properties": {
+        "id": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Unique item number"},
         "dateCreated": {"type": "string"},
         "text": {"type": "string"},
         "size": {"type": "string"},

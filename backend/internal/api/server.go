@@ -74,5 +74,9 @@ func writeErr(w http.ResponseWriter, err error) {
 		http.Error(w, model.ErrExists.Error(), http.StatusConflict)
 		return
 	}
+	if errors.Is(err, model.ErrItemIDExists) {
+		http.Error(w, model.ErrItemIDExists.Error(), http.StatusConflict)
+		return
+	}
 	http.Error(w, err.Error(), http.StatusInternalServerError)
 }
