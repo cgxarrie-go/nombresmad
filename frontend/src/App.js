@@ -51,6 +51,7 @@ import {
   errorMessage,
   fetchItem,
   fetchItems,
+  fetchNextItemID,
   fetchOptions,
   importData,
   pictureSrc,
@@ -249,9 +250,18 @@ export default function App({ username, onLogout }) {
     }
   }
 
-  function openCreate() {
-    openSeq.current += 1
-    setEditor({ mode: 'create', item: emptyItem(), loading: false })
+  async function openCreate() {
+    const seq = ++openSeq.current
+    setEditor({ mode: 'create', item: emptyItem(), loading: true })
+    try {
+      const id = await fetchNextItemID()
+      if (openSeq.current !== seq) return
+      setEditor({ mode: 'create', item: { ...emptyItem(), id }, loading: false })
+    } catch (err) {
+      if (openSeq.current !== seq) return
+      setEditor(null)
+      notify('error', errorMessage(err))
+    }
   }
 
   async function handleSave(payload, picture) {

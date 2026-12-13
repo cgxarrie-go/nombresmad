@@ -93,6 +93,11 @@ export async function fetchItem(id) {
   return data
 }
 
+export async function fetchNextItemID() {
+  const { data } = await api.get('/items/next-id')
+  return data.id
+}
+
 export async function createItem(item) {
   const { data } = await api.post('/items', item)
   return data

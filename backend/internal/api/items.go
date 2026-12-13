@@ -69,6 +69,19 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "falta el identificador", http.StatusBadRequest)
 		return
 	}
+	if len(parts) == 1 && parts[0] == "next-id" {
+		if r.Method != http.MethodGet {
+			http.Error(w, "método no permitido", http.StatusMethodNotAllowed)
+			return
+		}
+		id, err := s.items.NextID()
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, map[string]int{"id": id})
+		return
+	}
 	id, err := strconv.Atoi(parts[0])
 	if err != nil {
 		http.Error(w, "identificador no válido", http.StatusBadRequest)

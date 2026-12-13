@@ -43,6 +43,7 @@ export function emptyItem() {
   const now = new Date()
   const pad = (n) => String(n).padStart(2, '0')
   return {
+    id: 0,
     dateCreated: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`,
     text: '',
     size: '',
@@ -94,6 +95,7 @@ function displayValue(item, key) {
 }
 
 const FIELDS = [
+  { key: 'id', label: 'Número', kind: 'id' },
   { key: 'text', label: 'Nombre', required: true, full: true },
   { key: 'dateCreated', label: 'Fecha de creación', date: true },
   { key: 'deliveryDate', label: 'Fecha de entrega', date: true },
@@ -108,6 +110,8 @@ const FIELDS = [
 
 function validate(form) {
   const errors = {}
+  const id = Number(form.id)
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) errors.id = 'Introduce un número entero entre 1 y 2147483647'
   if (!String(form.text || '').trim()) errors.text = 'El nombre es obligatorio'
   if (!validDate(String(form.dateCreated || '').trim())) errors.dateCreated = 'Usa el formato DD/MM/AAAA'
   if (!validDate(String(form.deliveryDate || '').trim())) errors.deliveryDate = 'Usa el formato DD/MM/AAAA'
@@ -118,6 +122,7 @@ function validate(form) {
 
 function toPayload(form) {
   return {
+    id: Number(form.id),
     dateCreated: String(form.dateCreated || '').trim(),
     text: String(form.text || '').trim(),
     size: String(form.size || '').trim(),
@@ -345,7 +350,7 @@ export default function ItemDialog({ open, mode, item, loading, saving, options,
               ) : readOnly ? (
                 mobileDetail ? null : (
                   <Grid container spacing={2} sx={{ pt: 1 }}>
-                    {FIELDS.map((field) => (
+                    {FIELDS.filter((field) => field.key !== 'id').map((field) => (
                       <Grid item xs={12} sm={field.full ? 12 : 6} key={field.key}>
                         <Typography variant="caption" color="text.secondary">{field.label}</Typography>
                         <Typography>{displayValue(form, field.key)}</Typography>
@@ -377,9 +382,9 @@ export default function ItemDialog({ open, mode, item, loading, saving, options,
                           required={field.required}
                           size="small"
                           fullWidth
-                          type={field.date ? 'date' : field.kind === 'number' ? 'number' : 'text'}
+                          type={field.date ? 'date' : field.kind === 'number' || field.kind === 'id' ? 'number' : 'text'}
                           InputLabelProps={field.date ? { shrink: true } : undefined}
-                          inputProps={field.kind === 'number' ? { min: 0, step: 1 } : undefined}
+                          inputProps={field.kind === 'id' ? { min: 1, max: 2147483647, step: 1 } : field.kind === 'number' ? { min: 0, step: 1 } : undefined}
                           error={Boolean(errors[field.key])}
                           helperText={errors[field.key] || ' '}
                         />
